@@ -1,0 +1,10 @@
+# Test output: browser profile, downloads and screenshots.
+work/
+
+# Your own money data (backups and exports), so it is never committed by accident.
+spendline-backup-*.json
+spendline-unreadable-*.txt
+spendline-*.csv
+spending-backup-*.json
+spending-unreadable-*.txt
+spending-*.csv
