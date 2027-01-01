@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; worker-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Spendline</title>
+<style>
+:root {
+  --page: #ffffff;
+  --pane: #dfeaed;
+  --field: #ffffff;
+  --ink: #10262e;
+  --soft: #46606a;
+  --line: #a9bfc6;
+  --edge: #668089;
+  --peacock: #0a5e73;
+  --on-peacock: #ffffff;
+  --turmeric: #f4bd3a;
+  --on-turmeric: #10262e;
+  --track: #e9f0f2;
+  --bar: #007a9e;
+  --bar-over: #b3213a;
+  --over: #b3213a;
+  --near: #7d5200;
+  --display: Bahnschrift, "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --text: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0e1c22;
+    --pane: #16303a;
+    --field: #0e1c22;
+    --ink: #e9f1f3;
+    --soft: #a6bcc4;
+    --line: #35525d;
+    --edge: #7d98a2;
+    --peacock: #55b4cb;
+    --on-peacock: #07161b;
+    --track: #1a2f37;
+    --bar: #2b9ec4;
+    --bar-over: #e25563;
+    --over: #ff8b93;
+    --near: #f4bd3a;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { color-scheme: light dark; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.45 var(--text); }
+h1, h2, p, ul, fieldset { margin: 0; padding: 0; border: 0; }
+ul { list-style: none; }
+h1 { font: 600 15px/1.3 var(--text); color: var(--soft); }
+h2, summary { font: 600 18px/1.3 var(--display); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.hint { color: var(--soft); font-size: 14px; max-width: 65ch; }
+.error { color: var(--over); font-weight: 600; font-size: 14px; }
+.error:empty, .said:empty { display: none; }
+:focus-visible { outline: 3px solid var(--peacock); outline-offset: 2px; }
+
+label { font-weight: 600; font-size: 14px; }
+label + input, label + .money { margin-top: 5px; }
+input + .hint { margin-top: 5px; }
+input:not([type=radio], [type=checkbox], [type=file]) {
+  width: 100%; min-height: 40px; padding: 6px 10px; font: inherit; color: var(--ink);
+  background: var(--field); border: 1px solid var(--edge); border-radius: 4px;
+}
+input[aria-invalid=true] { border: 2px solid var(--over) !important; }
+input[type=checkbox] { width: 20px; height: 20px; margin: 0; accent-color: var(--peacock); flex: none; }
+button {
+  min-height: 40px; padding: 6px 14px; font: 600 14px/1.2 var(--text); color: var(--ink);
+  background: transparent; border: 1px solid var(--edge); border-radius: 4px; cursor: pointer;
+}
+button:hover:not(:disabled) { background: var(--track); }
+button:disabled { opacity: .45; cursor: default; }
+button.main { background: var(--peacock); border-color: var(--peacock); color: var(--on-peacock); }
+button.main:hover { background: var(--ink); border-color: var(--ink); color: var(--page); }
+button.small { min-height: 32px; padding: 4px 10px; }
+
+.alert { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 12px 24px; }
+.alert p { flex: 1 1 300px; max-width: 90ch; }
+#problem { background: var(--over); color: var(--page); font-weight: 600; }
+#notice { background: var(--turmeric); color: var(--on-turmeric); }
+#notice button { color: inherit; border-color: currentColor; }
+#notice button:hover { background: transparent; text-decoration: underline; }
+
+.lone { max-width: 560px; margin: 0 auto; padding: 48px 24px 24px; display: grid; gap: 16px; }
+.lone h2 { font-size: 34px; line-height: 1.1; }
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+
+#app { display: grid; }
+.pane { background: var(--pane); padding: 16px; }
+#results { padding: 20px 16px 32px; min-width: 0; container-type: inline-size; }
+#side { display: grid; gap: 20px; align-content: start; }
+@media (min-width: 900px) {
+  #app { grid-template: "form results" auto "side results" 1fr / 400px minmax(0, 1fr); min-height: 100vh; }
+  #entry { grid-area: form; }
+  #results { grid-area: results; padding: 16px 40px 40px; max-width: 1080px; }
+  #side { grid-area: side; }
+  .pane { padding: 16px 24px; }
+}
+
+#entry { display: grid; gap: 10px; align-content: start; }
+#amount { font: 600 30px/1.1 var(--display); min-height: 54px; }
+.money { position: relative; }
+.money::before { content: "₹"; position: absolute; left: 12px; top: 0; line-height: 54px; font-size: 26px; font-weight: 600; color: var(--soft); }
+.money input { padding-left: 38px !important; }
+#chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+fieldset legend { padding: 0; margin-bottom: 4px; font-weight: 600; font-size: 14px; }
+.chip {
+  position: relative; display: grid; place-items: center; min-height: 42px; padding: 4px 6px; text-align: center;
+  line-height: 1.15; font-weight: 500; overflow-wrap: anywhere;
+  background: var(--field); border: 1px solid var(--edge); border-radius: 21px; cursor: pointer;
+}
+.chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.chip:hover { border-color: var(--ink); }
+.chip:has(:checked) { background: var(--turmeric); color: var(--on-turmeric); font-weight: 700; border: 2px solid var(--ink); }
+.chip:has(:focus-visible) { outline: 3px solid var(--peacock); outline-offset: 2px; }
+.pair { display: grid; grid-template-columns: 1fr 150px; gap: 10px; }
+.tick { display: flex; gap: 10px; align-items: center; font-weight: 500; min-height: 28px; }
+#not-today { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; padding: 6px 10px; background: var(--turmeric); color: var(--on-turmeric); border-radius: 4px; }
+#not-today p { flex: 1; font-weight: 600; font-size: 14px; }
+#not-today button { color: inherit; border-color: currentColor; }
+#not-today button:hover { background: transparent; text-decoration: underline; }
+#entry .buttons .main { flex: 1; min-height: 46px; font-size: 16px; }
+.said { font-weight: 600; font-size: 14px; }
+
+.months { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.months p { font: 600 17px/1.2 var(--display); min-width: 170px; text-align: center; padding-top: 2px; }
+#headline { margin: 20px 0 14px; font: 600 clamp(29px, 3.5vw, 48px)/1.08 var(--display); letter-spacing: -.01em; text-wrap: balance; overflow-wrap: anywhere; }
+#headline span { display: block; }
+#left { font-size: 18px; max-width: 65ch; }
+#left strong { font-weight: 700; }
+#left.over strong { color: var(--over); }
+
+#chart { margin-top: 22px; display: grid; gap: 12px 16px; }
+#chart li { display: grid; grid-template: "name amt" auto "track track" 14px "state state" auto / 1fr auto; gap: 3px 12px; align-items: center; }
+.name { grid-area: name; font-weight: 600; overflow-wrap: anywhere; }
+.amt { grid-area: amt; font: 600 17px/1.2 var(--display); text-align: right; white-space: nowrap; padding-top: 3px; }
+.state { grid-area: state; font-size: 14px; color: var(--soft); }
+.state.over { color: var(--over); font-weight: 700; }
+.state.near { color: var(--near); font-weight: 700; }
+.track { grid-area: track; position: relative; height: 14px; display: flex; gap: 2px; background: var(--track); border-radius: 0 4px 4px 0; forced-color-adjust: none; }
+.bar { background: var(--bar); border-radius: 0 4px 4px 0; }
+.bar.over { background: var(--bar-over); }
+.limit { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--ink); }
+.limit.end { margin-left: -2px; }
+#limit-key { margin-top: 10px; }
+@container (min-width: 600px) {
+  #chart { gap: 9px; }
+  #chart li { grid-template: "name track amt state" 24px / 116px minmax(80px, 1fr) 96px 180px; }
+  #chart.plain li { grid-template: "name track amt" 24px / 116px minmax(80px, 1fr) 96px; }
+  .name { line-height: 1.1; }
+}
+
+#entries-head { margin-top: 32px; padding-bottom: 8px; border-bottom: 2px solid var(--ink); }
+#entries li { display: grid; grid-template-columns: 62px 1fr auto; gap: 2px 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+#entries .what { overflow-wrap: anywhere; min-width: 0; }
+#entries .what span { display: block; color: var(--soft); font-size: 14px; }
+#entries .buttons { grid-column: 2 / -1; }
+@container (min-width: 600px) {
+  #entries li { grid-template-columns: 92px 1fr auto auto; }
+  #entries .buttons { grid-column: auto; }
+}
+
+#side section, #side details { border-top: 1px solid var(--edge); padding-top: 14px; }
+summary { cursor: pointer; }
+#side details[open] summary { margin-bottom: 10px; }
+.stack { display: grid; gap: 12px; justify-items: stretch; }
+#bills li { display: flex; gap: 12px; align-items: center; padding: 8px 0; }
+#bills li p { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.cat, .cat-head { display: grid; grid-template-columns: minmax(0, 1fr) 82px 38px auto; gap: 6px; align-items: center; }
+.cat-head { font-size: 13px; font-weight: 600; color: var(--soft); align-items: end; line-height: 1.2; }
+.cat-head span:last-child { width: 66px; }
+.cat input[type=checkbox] { justify-self: center; }
+.cat button { padding: 4px 6px; width: 66px; }
+#cat-rows { display: grid; gap: 6px; }
+
+dialog { max-width: min(460px, calc(100vw - 32px)); padding: 24px; color: var(--ink); background: var(--page); border: 2px solid var(--ink); border-radius: 6px; }
+dialog::backdrop { background: rgb(6 20 26 / .6); }
+dialog p { margin-bottom: 20px; font-size: 17px; overflow-wrap: anywhere; white-space: pre-line; }
+dialog .buttons { justify-content: flex-end; }
+</style>
+</head>
+<body>
+
+<div id="problem" class="alert" role="alert" hidden></div>
+<div role="status"><div id="notice" class="alert" hidden><p></p><button type="button" id="notice-ok" class="small">OK</button></div></div>
+
+<main>
+  <section id="blocked" class="lone" hidden>
+    <h2>Your saved data cannot be read</h2>
+    <p>Nothing has been changed or deleted, and nothing new will be saved until this is sorted out. First download the unreadable data and keep it safe. Then restore your latest backup.</p>
+    <div class="buttons">
+      <button type="button" id="raw-download">Download unreadable data</button>
+      <button type="button" class="main restore">Restore backup</button>
+      <button type="button" id="start-empty">Start empty</button>
+    </div>
+    <p class="said" role="status"></p>
+  </section>
+
+  <section id="setup" class="lone" hidden>
+    <h1>Spendline</h1>
+    <h2>When does your salary arrive?</h2>
+    <p>Each month here runs from one payday to the next, so the totals match one salary.</p>
+    <div id="setup-slot"></div>
+    <p class="hint">Moving from another browser or PC?</p>
+    <div class="buttons"><button type="button" class="restore">Restore backup</button></div>
+    <p class="said" role="status"></p>
+  </section>
+
+  <div id="app" hidden>
+    <form id="entry" class="pane" novalidate autocomplete="off">
+      <h1>Spendline</h1>
+      <p id="edit-note" class="said" hidden></p>
+      <div>
+        <label for="amount">Amount</label>
+        <div class="money"><input id="amount" type="text" inputmode="decimal" maxlength="20" aria-describedby="amount-error"></div>
+        <p id="amount-error" class="error" role="alert"></p>
+      </div>
+      <fieldset aria-describedby="category-error">
+        <legend>Category</legend>
+        <div id="chips"></div>
+        <p id="category-error" class="error" role="alert"></p>
+      </fieldset>
+      <div class="pair">
+        <div><label for="note">Note (optional)</label><input id="note" type="text" maxlength="80"></div>
+        <div><label for="date">Date</label><input id="date" type="date" min="2000-01-01" aria-describedby="date-error"></div>
+      </div>
+      <p id="date-error" class="error" role="alert"></p>
+      <div id="not-today" hidden><p></p><button type="button" id="use-today" class="small">Today</button></div>
+      <label class="tick" id="repeat-row"><input id="repeat" type="checkbox">Repeat every month on this date</label>
+      <p id="repeat-note" class="hint" hidden>This changes this entry only. The automatic bill stays the same.</p>
+      <div class="buttons"><button class="main" id="save">Save</button><button type="button" id="cancel" hidden>Cancel</button></div>
+      <p id="said" class="said" role="status"></p>
+    </form>
+
+    <section id="results" aria-label="This month">
+      <div class="months">
+        <button type="button" id="prev" class="small" aria-label="Previous month">Previous</button>
+        <p id="range" aria-live="polite"></p>
+        <button type="button" id="next" class="small" aria-label="Next month">Next</button>
+      </div>
+      <h2 id="headline"></h2>
+      <p id="left"></p>
+      <ul id="chart" aria-label="Spending by category, biggest first"></ul>
+      <p id="limit-key" class="hint" aria-hidden="true">The upright line on a bar marks its monthly limit.</p>
+      <div id="entries-head"><h2 id="entries-title" tabindex="-1">Entries</h2><p id="entries-sum" class="hint"></p></div>
+      <ul id="entries"></ul>
+    </section>
+
+    <div id="side" class="pane">
+      <section id="bills-box" hidden><h2 id="bills-title" tabindex="-1">Automatic bills</h2><ul id="bills"></ul></section>
+
+      <details id="cats-box">
+        <summary>Categories and limits</summary>
+        <form id="cats" class="stack" novalidate autocomplete="off">
+          <p class="hint">Leave a limit blank for no limit. Tick Fixed for bills like rent, so one big payment does not upset the “runs out on” date.</p>
+          <div class="cat-head" aria-hidden="true"><span>Name</span><span>Limit a month, ₹</span><span>Fixed bill</span><span></span></div>
+          <ul id="cat-rows"></ul>
+          <p id="cats-error" class="error" role="alert"></p>
+          <div class="buttons"><button type="button" id="cat-add">Add category</button><button class="main">Save categories</button></div>
+          <p id="cats-said" class="said" role="status"></p>
+        </form>
+      </details>
+
+      <details id="settings-box">
+        <summary>Payday and salary</summary>
+        <div id="settings-slot">
+          <form id="settings" class="stack" novalidate autocomplete="off">
+            <div><label for="payday">Payday (day of the month, 1 to 31)</label>
+              <input id="payday" type="text" inputmode="numeric" maxlength="2" aria-describedby="payday-hint payday-error">
+              <p id="payday-hint" class="hint">For 29, 30 or 31, short months use their last day.</p>
+              <p id="payday-error" class="error" role="alert"></p></div>
+            <div><label for="salary">Monthly salary in ₹ (optional)</label>
+              <input id="salary" type="text" inputmode="decimal" maxlength="20" aria-describedby="salary-hint salary-error">
+              <p id="salary-hint" class="hint">Used to show what is left. It applies to every month, past ones too.</p>
+              <p id="salary-error" class="error" role="alert"></p></div>
+            <div class="buttons"><button class="main">Save payday and salary</button></div>
+            <p id="settings-said" class="said" role="status"></p>
+          </form>
+        </div>
+      </details>
+
+      <section class="stack">
+        <h2>Your data</h2>
+        <p class="hint">Everything is kept in this browser on this PC. Clearing browsing data erases it, so export a backup often.</p>
+        <p id="last-backup"></p>
+        <div class="buttons">
+          <button type="button" id="export-backup">Export backup</button>
+          <button type="button" class="restore">Restore backup</button>
+          <button type="button" id="export-csv">Export spreadsheet</button>
+        </div>
+        <p class="said" role="status"></p>
+      </section>
+    </div>
+  </div>
+</main>
+
+<input type="file" id="file" accept=".json,application/json" aria-label="Backup file" hidden>
+<dialog id="ask" aria-labelledby="ask-text"><p id="ask-text"></p><div class="buttons"><button type="button" id="ask-no" autofocus>Cancel</button><button type="button" id="ask-yes" class="main"></button></div></dialog>
+
+<script>
+'use strict';
+const KEY = 'spending-tracker-v1'; // old app name kept on purpose, so existing entries are not lost
+const BACKUP_KEY = 'spending-tracker-v1-last-backup';
+const MAX_PAISE = 99999999999;
+const $ = id => document.getElementById(id);
+
+function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) k.includes('-') ? node.setAttribute(k, v) : node[k] = v;
+  node.append(...children);
+  return node;
+}
+
+/* ---------- money: whole paise everywhere ---------- */
+function parseMoney(text) {
+  const t = text.trim().replace(/^(₹|rs\.?)\s*/i, '').replace(/\s*\/-$/, '');
+  if (!t) return { error: 'Type an amount.' };
+  const m = /^(\d+|\d{1,3}(?:,\d{2,3})*,\d{3})?(?:\.(\d{0,2}))?$/.exec(t);
+  if (!m || !/\d/.test(t)) {
+    if (/^-/.test(t)) return { error: 'The amount must be more than zero.' };
+    if (/^[\d,]*\.\d{3,}$/.test(t)) return { error: 'Use at most 2 digits after the dot.' };
+    return { error: 'Type a number, like 250 or 1,250.50.' };
+  }
+  const paise = Number((m[1] || '').replaceAll(',', '')) * 100 + Number((m[2] || '').padEnd(2, '0'));
+  if (paise === 0) return { error: 'The amount must be more than zero.' };
+  if (paise > MAX_PAISE) return { error: 'That amount is too large.' };
+  return { paise };
+}
+const plainMoney = p => (p / 100).toLocaleString('en-IN', p % 100 ? { minimumFractionDigits: 2 } : {});
+const money = p => '₹' + plainMoney(p);
+
+/* ---------- dates: local calendar strings, YYYY-MM-DD ---------- */
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const two = n => String(n).padStart(2, '0');
+// toISOString would give yesterday's date before 5:30 am in India.
+const ymd = d => `${String(d.getFullYear()).padStart(4, '0')}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+const today = () => ymd(new Date());
+const parts = s => s.split('-').map(Number);
+const addDays = (s, n) => { const [y, m, d] = parts(s); return ymd(new Date(y, m - 1, d + n)); };
+const daysBetween = (a, b) => { const f = s => { const [y, m, d] = parts(s); return Date.UTC(y, m - 1, d); }; return (f(b) - f(a)) / 864e5; };
+const isDate = s => typeof s === 'string' && /^\d{4}-\d\d-\d\d$/.test(s) && s >= '2000-01-01' && addDays(s, 0) === s;
+const dayMonth = s => { const [, m, d] = parts(s); return `${d} ${MONTHS[m - 1]}`; };
+const nice = s => dayMonth(s) + (s.slice(0, 4) === today().slice(0, 4) ? '' : ' ' + s.slice(0, 4));
+const monthNo = s => { const [y, m] = parts(s); return y * 12 + m - 1; };
+function dayIn(no, day) {
+  const y = Math.floor(no / 12), m = no % 12;
+  return ymd(new Date(y, m, Math.min(day, new Date(y, m + 1, 0).getDate())));
+}
+const nextDue = (date, day) => dayIn(monthNo(date) + 1, day);
+
+// A pay month is known by the number of the calendar month its payday falls in.
+const startOf = no => dayIn(no, db.settings.payday);
+const endOf = no => addDays(startOf(no + 1), -1);
+const payMonth = date => { const no = monthNo(date); return date >= startOf(no) ? no : no - 1; };
+function rangeText(no) {
+  const a = startOf(no), b = endOf(no);
+  return `${dayMonth(a)}${a.slice(0, 4) === b.slice(0, 4) ? '' : ' ' + a.slice(0, 4)} – ${dayMonth(b)} ${b.slice(0, 4)}`;
+}
+
+/* ---------- saved data ---------- */
+// shortcut: one salary and one set of limits apply to every month, so a raise changes how old months look; store them per month when salary history is needed.
+const freshData = () => ({
+  version: 1,
+  settings: { payday: null, salary: null },
+  categories: [['rent', 'Rent', true], ['food-delivery', 'Food delivery'], ['groceries', 'Groceries'], ['eating-out', 'Eating out'], ['transport', 'Transport'],
+    ['bills', 'Bills', true], ['shopping', 'Shopping'], ['health', 'Health'], ['fun', 'Fun'], ['other', 'Other']]
+    .map(([id, name, fixed = false]) => ({ id, name, limit: null, fixed })),
+  entries: [], bills: [],
+});
+
+// Returns what is wrong, or '' when the data is good. Used for saved data and for backup files.
+function faultIn(d) {
+  const obj = x => x !== null && typeof x === 'object' && !Array.isArray(x);
+  const amount = x => Number.isInteger(x) && x > 0 && x <= MAX_PAISE;
+  const day = x => Number.isInteger(x) && x >= 1 && x <= 31;
+  const uniqueIds = list => list.every(x => obj(x) && typeof x.id === 'string' && x.id) && new Set(list.map(x => x.id)).size === list.length;
+  if (!obj(d) || !obj(d.settings) || ![d.categories, d.entries, d.bills].every(Array.isArray)) return 'it is not a Spendline backup';
+  if (d.version !== 1) return 'it was made by a different version';
+  if (!day(d.settings.payday) || !(d.settings.salary === null || amount(d.settings.salary))) return 'the payday or salary is wrong';
+  if (!d.categories.length || !uniqueIds(d.categories) || !d.categories.every(c => typeof c.name === 'string' && c.name.trim() && typeof c.fixed === 'boolean' && (c.limit === null || amount(c.limit)))
+    || new Set(d.categories.map(c => sameName(c.name))).size !== d.categories.length) return 'a category is wrong';
+  const known = new Set(d.categories.map(c => c.id));
+  const common = x => amount(x.amount) && known.has(x.categoryId) && typeof x.note === 'string';
+  if (!uniqueIds(d.entries) || !d.entries.every(e => common(e) && isDate(e.date) && (e.billId === undefined || typeof e.billId === 'string'))) return 'an entry is wrong';
+  if (!uniqueIds(d.bills) || !d.bills.every(b => common(b) && day(b.day) && isDate(b.nextDue) && b.nextDue === dayIn(monthNo(b.nextDue), b.day))) return 'an automatic bill is wrong';
+  return '';
+}
+const sameName = s => s.trim().toLowerCase();
+
+// raw is the exact stored text. kind: 'ok', 'new' (nothing saved), 'bad' (unreadable) or 'denied' (browser refuses storage)
+function readStore() {
+  let raw;
+  try { raw = localStorage.getItem(KEY); } catch { return { kind: 'denied', db: freshData() }; }
+  if (raw === null) return { kind: 'new', raw, db: freshData() };
+  try {
+    const data = JSON.parse(raw);
+    if (!faultIn(data)) return { kind: 'ok', raw, db: data };
+  } catch { /* falls through to 'bad' */ }
+  return { kind: 'bad', raw, db: freshData() };
+}
+
+let store, db;
+function load() { store = readStore(); db = store.db; }
+
+const NOT_SAVED = 'NOT SAVED. This browser would not store the change: storage may be full or blocked. Export a backup now if you can, then free some space or allow this page to store data.';
+function problem(text) { $('problem').textContent = text; $('problem').hidden = !text; }
+
+function write(data) {
+  try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { problem(NOT_SAVED); return false; }
+  problem('');
+  load();
+  return true;
+}
+
+// Every change starts from what is in storage now, so another tab's entries are never lost.
+// fn edits the fresh copy; it may return an error text, or false for "nothing to do".
+// Returns '' when saved, an error text when not, or false when there was nothing to do.
+function change(fn, settingUp = false) {
+  const now = readStore();
+  if (now.kind === 'bad' || (now.kind === 'new' && !settingUp)) {
+    load();
+    render();
+    if (now.kind === 'new') problem('NOT SAVED. Your saved data is no longer in this browser. Restore a backup, or set up again.');
+    return 'Not saved.';
+  }
+  const stop = fn(now.db);
+  if (stop || stop === false) return stop;
+  return write(now.db) ? '' : 'Not saved.';
+}
+
+// Copies over only what the person changed, so newer changes from another tab stay.
+function applyChanges(target, before, after) {
+  for (const k in after) if (after[k] !== before[k]) target[k] = after[k];
+}
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+const category = (id, data = db) => data.categories.find(c => c.id === id);
+
+/* ---------- automatic bills ---------- */
+function addDueBills() {
+  if (store.kind !== 'ok') return;
+  const added = [];
+  // The entry and the bill's next date are written together, so a second tab, or a deleted entry, cannot make it come back.
+  const result = change(d => {
+    for (const b of d.bills) {
+      for (; b.nextDue <= today(); b.nextDue = nextDue(b.nextDue, b.day)) {
+        const id = `${b.id}-${b.nextDue}`;
+        if (d.entries.some(e => e.id === id)) continue;
+        d.entries.push({ id, date: b.nextDue, amount: b.amount, categoryId: b.categoryId, note: b.note, billId: b.id });
+        added.push(`${category(b.categoryId, d).name} ${money(b.amount)} on ${nice(b.nextDue)}`);
+      }
+    }
+    return added.length ? undefined : false;
+  });
+  if (result !== '') return;
+  $('notice').firstElementChild.textContent = added.length > 6
+    ? `Added ${added.length} automatic bills. The first is ${added[0]}, the last is ${added.at(-1)}.`
+    : `Added automatically: ${added.join(', ')}.`;
+  $('notice').hidden = false;
+  render();
+}
+$('notice-ok').onclick = () => { $('notice').hidden = true; $('amount').focus(); };
+
+/* ---------- what is on screen ---------- */
+let viewed = null;      // pay month on screen; null follows the current one
+let editing = null;     // the entry in the form, as it was when Edit was pressed
+let dateIsToday = true; // false once another date is picked
+let shownDay = today();
+let catsDirty = false, settingsDirty = false;
+let settingsBefore = { payday: null, salary: null }; // what the payday form was filled with
+
+const currentMonth = () => payMonth(today());
+const viewedMonth = () => viewed === null ? currentMonth() : viewed;
+function entriesIn(no) {
+  const a = startOf(no), b = endOf(no);
+  return db.entries.filter(e => e.date >= a && e.date <= b);
+}
+// Dates after today come from a wrong clock or an old backup. They are listed, but not counted as spent.
+const spentIn = no => entriesIn(no).filter(e => e.date <= today());
+const lastMonth = () => Math.max(currentMonth(), ...db.entries.map(e => payMonth(e.date)));
+const sum = list => list.reduce((t, e) => t + e.amount, 0);
+function totalsIn(no) {
+  const list = spentIn(no);
+  return db.categories.map(c => ({ ...c, spent: sum(list.filter(e => e.categoryId === c.id)) }));
+}
+const listed = (names, word) => names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} ${word} ${names.at(-1)}`;
+
+function headlineFor(no) {
+  if (no > currentMonth()) return ['This month has not started yet.'];
+  const spent = totalsIn(no).filter(c => c.spent).sort((a, b) => b.spent - a.spent);
+  if (!spent.length) return no === currentMonth() ? ['Nothing entered this month yet.', 'Type what you just spent.'] : ['Nothing was entered for this month.'];
+  const top = spent.filter(c => c.spent === spent[0].spent);
+  if (top.length > 1) return [`${listed(top.map(c => c.name), 'and')} took the same: ${money(top[0].spent)} each.`];
+  const first = `${top[0].name} took ${money(top[0].spent)}.`;
+  if (spent.length === 1) return [first, 'It is the only category with spending.'];
+  const fixed = spent.filter(c => c.fixed);
+  const rivals = !top[0].fixed && fixed.length ? fixed : spent.slice(1);
+  const names = rivals.filter(c => c.spent === rivals[0].spent).map(c => c.name);
+  return [first, `That is ${money(top[0].spent - rivals[0].spent)} more than ${listed(names, 'or')}.`];
+}
+
+// The first day with an entry, or '' when there is none.
+const firstDay = () => db.entries.map(e => e.date).filter(d => d <= today()).sort()[0] ?? '';
+
+// Returns [bold part, rest, is over]
+function moneyLeft(no) {
+  const { salary } = db.settings;
+  const list = spentIn(no).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+  const now = no === currentMonth();
+  const left = salary - sum(list);
+  if (left < 0) {
+    let total = 0;
+    const passed = list.find(e => (total += e.amount) > salary).date;
+    return [`Your salary ran out on ${nice(passed)}.`, ` You ${now ? 'are' : 'went'} ${money(-left)} over ${money(salary)}.`, true];
+  }
+  if (left === 0) return ['Your salary is all used up.', ` You spent exactly ${money(salary)}.`, true];
+  if (!now) return [`${money(left)} was left`, ` of ${money(salary)} at the end of this month.`];
+
+  const bold = `${money(left)} left`, of = ` of ${money(salary)}. `;
+  const day = today(), end = endOf(no);
+  // Days before the first entry ever were not tracked, so they must not water down the pace.
+  const elapsed = daysBetween(startOf(no) > firstDay() ? startOf(no) : firstDay(), day) + 1;
+  let due = 0;
+  for (const b of db.bills) for (let d = b.nextDue; d <= end; d = nextDue(d, b.day)) due += b.amount;
+  if (due > left) return [bold, `${of}But ${money(due)} of automatic bills are still to come before payday, so you will be ${money(due - left)} short.`];
+  if (!list.length) return [bold, `${of}Enter this month’s spending to see how long that will last.`];
+  if (elapsed < 3) return [bold, `${of}It needs a few more days to work out how long that will last.`];
+  const paid = due ? ` This allows for ${money(due)} of automatic bills still to come.` : '';
+  const flexible = sum(list.filter(e => !e.billId && !category(e.categoryId).fixed));
+  const free = left - due;
+  if (flexible * daysBetween(day, end) <= free * elapsed) return [bold, `${of}At this pace it lasts until payday.${paid}`];
+  return [bold, `${of}At this pace it runs out on ${nice(addDays(day, Math.ceil(free * elapsed / flexible)))}.${paid}`];
+}
+
+function limitState(c) {
+  if (c.limit === null) return ['', ''];
+  if (c.spent > c.limit) return ['over', `${money(c.spent - c.limit)} over limit`];
+  if (c.spent === c.limit) return ['near', 'Limit reached'];
+  if (c.spent * 100 >= c.limit * 80) return ['near', `Near limit, ${money(c.limit - c.spent)} left`];
+  return ['', `Limit ${money(c.limit)}`];
+}
+
+function renderChart(no) {
+  const rows = totalsIn(no).filter(c => c.spent || c.limit !== null).sort((a, b) => b.spent - a.spent);
+  const most = Math.max(...rows.map(c => Math.max(c.spent, c.limit)));
+  const share = p => `${p / most * 100}%`;
+  $('chart').classList.toggle('plain', !rows.some(c => c.limit !== null));
+  $('chart').hidden = !rows.length;
+  $('limit-key').hidden = !rows.some(c => c.limit !== null);
+  $('chart').replaceChildren(...rows.map(c => {
+    const [state, text] = limitState(c);
+    const track = el('span', { className: 'track', 'aria-hidden': 'true' });
+    const bar = (cls, p) => { const b = el('span', { className: cls }); b.style.width = share(p); track.append(b); };
+    if (c.spent) bar('bar', state === 'over' ? c.limit : c.spent);
+    if (state === 'over') bar('bar over', c.spent - c.limit);
+    if (c.limit !== null) {
+      const line = el('span', { className: 'limit' + (c.limit === most ? ' end' : '') });
+      line.style.left = share(c.limit);
+      track.append(line);
+    }
+    return el('li', {}, el('span', { className: 'name' }, c.name), ' ', el('span', { className: 'amt' }, money(c.spent)), ' ', el('span', { className: `state ${state}` }, text), track);
+  }));
+}
+
+function renderEntries(no) {
+  const list = entriesIn(no).map((e, i) => [e, i]).sort(([a, i], [b, j]) => a.date < b.date ? 1 : a.date > b.date ? -1 : j - i).map(([e]) => e);
+  const counted = spentIn(no), ahead = list.length - counted.length;
+  $('entries-sum').textContent = (counted.length ? `${count(counted.length)}, ${money(sum(counted))} in all` : 'No entries in this month')
+    + (ahead ? `. ${ahead} more ${ahead === 1 ? 'is' : 'are'} dated in the future and not counted.` : counted.length ? '' : '.');
+  $('entries').replaceChildren(...list.map(e => {
+    const name = category(e.categoryId).name, about = `${money(e.amount)}, ${name}, ${nice(e.date)}`;
+    const what = el('div', { className: 'what' }, name);
+    const extra = [e.note, e.billId && 'Automatic bill', e.date > today() && 'Dated in the future'].filter(Boolean).join(', ');
+    if (extra) what.append(el('span', {}, extra));
+    return el('li', {}, el('span', {}, nice(e.date)), what, el('span', { className: 'amt', style: 'grid-area:auto' }, money(e.amount)),
+      el('div', { className: 'buttons' },
+        el('button', { type: 'button', className: 'small', 'aria-label': `Edit ${about}`, onclick: () => startEdit(e.id) }, 'Edit'),
+        el('button', { type: 'button', className: 'small', 'aria-label': `Delete ${about}`, onclick: () => removeEntry(e) }, 'Delete')));
+  }));
+}
+const count = n => `${n.toLocaleString('en-IN')} ${n === 1 ? 'entry' : 'entries'}`;
+
+function renderBills() {
+  $('bills-box').hidden = !db.bills.length;
+  $('bills').replaceChildren(...db.bills.map(b => {
+    const name = category(b.categoryId).name + (b.note ? ` (${b.note})` : '');
+    return el('li', {}, el('p', {}, `${money(b.amount)} for ${name}. Next on ${nice(b.nextDue)}.`),
+      el('button', { type: 'button', className: 'small', 'aria-label': `Stop ${name}`, onclick: () => stopBill(b, name) }, 'Stop'));
+  }));
+}
+
+let chipsShown = '';
+function renderChips() {
+  const signature = JSON.stringify(db.categories.map(c => [c.id, c.name]));
+  if (signature === chipsShown) return;
+  chipsShown = signature;
+  const picked = pickedCategory();
+  $('chips').replaceChildren(...db.categories.map(c => el('label', { className: 'chip' },
+    el('input', { type: 'radio', name: 'category', value: c.id, checked: c.id === picked }), el('span', {}, c.name))));
+}
+const pickedCategory = () => document.querySelector('#chips :checked')?.value;
+
+function renderDate() {
+  const day = today(), box = $('date');
+  // Setting either one, even to the same value, drops the digits being typed.
+  if (box.max !== day) box.max = day;
+  if (dateIsToday && !editing && box.value !== day) box.value = day;
+  const other = !editing && !dateIsToday && isDate(box.value) && box.value !== day;
+  $('not-today').hidden = !other;
+  if (other) {
+    const [y, m, d] = parts(box.value);
+    $('not-today').firstElementChild.textContent = `Not today: ${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(y, m - 1, d).getDay()]} ${nice(box.value)}`;
+  }
+}
+
+function render() {
+  const { kind } = store;
+  $('blocked').hidden = kind !== 'bad';
+  $('setup').hidden = kind !== 'new' && kind !== 'denied';
+  $('app').hidden = kind !== 'ok';
+  if (kind === 'denied') problem('This browser is not letting the page store data, so nothing can be saved. Allow site data for local files, then open the page again.');
+  const slot = $(kind === 'ok' ? 'settings-slot' : 'setup-slot');
+  if ($('settings').parentNode !== slot) slot.append($('settings')); // moving it always would drop keyboard focus
+  if (kind !== 'ok') return;
+
+  if (viewed !== null) viewed = Math.min(viewed, lastMonth());
+  if (viewed === currentMonth()) viewed = null;
+  const no = viewedMonth();
+  $('range').textContent = rangeText(no);
+  $('next').disabled = no === lastMonth();
+  $('headline').replaceChildren(...headlineFor(no).flatMap(t => [el('span', {}, t), ' ']));
+  $('left').hidden = db.settings.salary === null || no > currentMonth();
+  if (!$('left').hidden) {
+    const [bold, rest, over] = moneyLeft(no);
+    $('left').className = over ? 'over' : '';
+    $('left').replaceChildren(el('strong', {}, bold), rest, firstDay() > startOf(no) ? ` Anything you spent before ${nice(firstDay())} is not counted here.` : '');
+  }
+  renderChart(no);
+  renderEntries(no);
+  renderBills();
+  renderChips();
+  renderDate();
+  if (!catsDirty) $('cat-rows').replaceChildren(...db.categories.map(categoryRow));
+  if (!settingsDirty) {
+    settingsBefore = db.settings;
+    $('payday').value = db.settings.payday;
+    $('salary').value = db.settings.salary === null ? '' : plainMoney(db.settings.salary);
+  }
+  let last = null;
+  try { last = localStorage.getItem(BACKUP_KEY); } catch { /* shown as no backup */ }
+  $('last-backup').textContent = isDate(last) ? `Backup last started on ${nice(last)}. Check that the file is in your Downloads folder.` : 'No backup yet';
+}
+
+$('prev').onclick = () => { viewed = viewedMonth() - 1; render(); };
+$('next').onclick = () => { viewed = viewedMonth() + 1; render(); if ($('next').disabled) $('prev').focus(); };
+
+function ask(text, yes) {
+  const box = $('ask');
+  $('ask-text').textContent = text;
+  $('ask-yes').textContent = yes;
+  box.returnValue = '';
+  box.showModal();
+  return new Promise(done => box.addEventListener('close', () => done(box.returnValue === 'yes'), { once: true }));
+}
+$('ask-yes').onclick = () => $('ask').close('yes');
+$('ask-no').onclick = () => $('ask').close('');
+
+function fieldError(input, text) {
+  $(input.id + '-error').textContent = text || '';
+  text ? input.setAttribute('aria-invalid', 'true') : input.removeAttribute('aria-invalid');
+  return !!text;
+}
+
+/* ---------- entry form ---------- */
+$('date').addEventListener('input', () => { dateIsToday = $('date').value === today(); renderDate(); });
+$('use-today').onclick = () => { dateIsToday = true; renderDate(); fieldError($('date'), ''); $('amount').focus(); };
+$('entry').addEventListener('input', e => {
+  $('said').textContent = '';
+  if (e.target.name === 'category') $('category-error').textContent = '';
+  else if ($(e.target.id + '-error')) fieldError(e.target, '');
+});
+
+$('entry').addEventListener('submit', e => {
+  e.preventDefault();
+  refreshDay();
+  $('said').textContent = '';
+  const { paise, error } = parseMoney($('amount').value);
+  const categoryId = pickedCategory(), date = $('date').value, note = $('note').value.trim();
+  const repeat = $('repeat').checked && !$('repeat-row').hidden;
+  const badAmount = fieldError($('amount'), error);
+  $('category-error').textContent = categoryId ? '' : 'Pick a category.';
+  const badDate = fieldError($('date'), !isDate(date) ? 'Pick a real date.' : date > today() ? 'The date cannot be in the future.' : '');
+  if (badAmount) return $('amount').focus();
+  if (!categoryId) return document.querySelector('#chips input').focus();
+  if (badDate) return $('date').focus();
+
+  let entry;
+  const failed = change(d => {
+    const typed = { date, amount: paise, categoryId, note };
+    if (editing) {
+      entry = d.entries.find(x => x.id === editing.id);
+      if (!entry) return 'Not saved. That entry was deleted in another tab. Press Cancel to start again.';
+      applyChanges(entry, editing, typed);
+    } else {
+      entry = { id: newId(), ...typed };
+      d.entries.push(entry);
+    }
+    if (!category(entry.categoryId, d)) return 'Not saved. That category was removed. Pick another.';
+    if (repeat && !d.bills.some(b => b.id === entry.billId)) {
+      const day = parts(entry.date)[2];
+      let due = entry.date;
+      // Months already gone may have been typed by hand, so a new bill only looks ahead.
+      do due = nextDue(due, day); while (due <= today());
+      entry.billId = newId();
+      d.bills.push({ id: entry.billId, amount: entry.amount, categoryId: entry.categoryId, note: entry.note, day, nextDue: due });
+    }
+  });
+  if (failed) { $('said').textContent = failed; return; }
+
+  const no = payMonth(entry.date), c = totalsIn(no).find(x => x.id === entry.categoryId);
+  const said = [`Saved ${money(entry.amount)} for ${c.name}${entry.date === today() ? '' : ' on ' + nice(entry.date)}.`];
+  if (c.limit !== null && c.spent > c.limit) said.push(`${c.name} is now ${money(c.spent - c.limit)} over its ${money(c.limit)} limit.`);
+  if (no !== viewedMonth()) said.push(`It is in ${rangeText(no)}, not the month on screen.`);
+  endEdit(!!editing);
+  addDueBills();
+  if (repeat) said.push(`It will be added again on ${nice(db.bills.find(b => b.id === entry.billId).nextDue)}.`);
+  render();
+  $('said').textContent = said.join(' ');
+});
+
+function endEdit(resetDate) {
+  editing = null;
+  if (resetDate) dateIsToday = true;
+  for (const id of ['amount', 'note']) $(id).value = '';
+  $('repeat').checked = false;
+  const picked = document.querySelector('#chips :checked');
+  if (picked) picked.checked = false;
+  fieldError($('amount'), ''); fieldError($('date'), ''); $('category-error').textContent = '';
+  $('edit-note').hidden = $('cancel').hidden = $('repeat-note').hidden = true;
+  $('repeat-row').hidden = false;
+  $('save').textContent = 'Save';
+  renderDate();
+  $('amount').focus();
+}
+$('cancel').onclick = () => { $('said').textContent = ''; endEdit(true); };
+
+async function startEdit(id) {
+  const amount = $('amount').value.trim(), note = $('note').value.trim();
+  const unsaved = editing ? amount !== plainMoney(editing.amount) || note !== editing.note : amount || note;
+  if (unsaved && !await ask('What you typed in the form is not saved. Throw it away and edit this entry?', 'Throw away and edit')) return;
+  const e = db.entries.find(x => x.id === id);
+  if (!e) return;
+  endEdit(false);
+  editing = e;
+  $('said').textContent = '';
+  $('amount').value = plainMoney(e.amount);
+  $('note').value = e.note;
+  document.querySelector(`#chips input[value="${CSS.escape(e.categoryId)}"]`).checked = true;
+  $('date').value = e.date;
+  const automatic = db.bills.some(b => b.id === e.billId);
+  $('repeat-row').hidden = automatic;
+  $('repeat-note').hidden = !automatic;
+  $('edit-note').textContent = `Editing ${money(e.amount)}, ${category(e.categoryId).name}, ${nice(e.date)}`;
+  $('edit-note').hidden = $('cancel').hidden = false;
+  $('save').textContent = 'Save changes';
+  renderDate();
+  $('entry').scrollIntoView();
+  $('amount').select();
+}
+
+async function removeEntry(e) {
+  const about = `${money(e.amount)} for ${category(e.categoryId).name} on ${nice(e.date)}${e.note ? ` (${e.note})` : ''}`;
+  if (!await ask(`Delete ${about}?`, 'Delete')) return;
+  const failed = change(d => { d.entries = d.entries.filter(x => x.id !== e.id); });
+  if (!failed && editing?.id === e.id) endEdit(true);
+  render();
+  $('said').textContent = failed || `Deleted ${about}.`;
+  $('entries-title').focus();
+}
+
+async function stopBill(b, name) {
+  if (!await ask(`Stop adding ${money(b.amount)} for ${name} every month? Entries already added stay.`, 'Stop')) return;
+  const failed = change(d => { d.bills = d.bills.filter(x => x.id !== b.id); });
+  render();
+  $('said').textContent = failed || `Stopped. ${name} will not be added again.`;
+  $(db.bills.length ? 'bills-title' : 'amount').focus();
+}
+
+/* ---------- categories and limits ---------- */
+const gone = new Set(); // removed in the form, not saved yet
+function categoryRow(c) {
+  const field = (text, cls, props) => { const input = el('input', props); return el('label', { className: cls }, el('span', { className: 'sr' }, text), input); };
+  const of = c.name ? ` of ${c.name}` : ' of the new category';
+  const li = el('li', { className: 'cat' },
+    field('Name' + of, 'cat-name', { type: 'text', value: c.name, maxLength: 40 }),
+    field('Monthly limit in rupees' + of, 'cat-limit', { type: 'text', inputMode: 'decimal', maxLength: 20, value: c.limit === null ? '' : plainMoney(c.limit) }),
+    el('input', { type: 'checkbox', checked: c.fixed, 'aria-label': 'Fixed bill: ' + (c.name || 'new category') }),
+    el('button', { type: 'button', className: 'small', 'aria-label': 'Remove ' + (c.name || 'new category'), onclick: () => {
+      if (inUse(c.id, db)) return $('cats-error').textContent = `${c.name} has entries or an automatic bill, so it cannot be removed.`;
+      if ($('cat-rows').children.length === 1) return $('cats-error').textContent = 'Keep at least one category.';
+      gone.add(c.id);
+      li.remove();
+      catsEdited();
+      $('cat-add').focus();
+    } }, 'Remove'));
+  li.before = c;
+  return li;
+}
+const inUse = (id, d) => [...d.entries, ...d.bills].some(x => x.categoryId === id);
+function catsEdited() {
+  catsDirty = true;
+  $('cats-error').textContent = '';
+  $('cats-said').textContent = 'Not saved yet. Press Save categories.';
+}
+$('cats').addEventListener('input', e => { e.target.removeAttribute('aria-invalid'); catsEdited(); });
+$('cat-add').onclick = () => {
+  const row = categoryRow({ id: newId(), name: '', limit: null, fixed: false });
+  $('cat-rows').append(row);
+  catsEdited();
+  row.querySelector('input').focus();
+};
+$('cats').addEventListener('submit', e => {
+  e.preventDefault();
+  const fail = (input, text) => { $('cats-error').textContent = text; $('cats-said').textContent = ''; if (input) { input.setAttribute('aria-invalid', 'true'); input.focus(); } };
+  const rows = [];
+  for (const li of $('cat-rows').children) {
+    const [nameBox, limitBox, fixedBox] = li.querySelectorAll('input');
+    const name = nameBox.value.trim();
+    if (!name) return fail(nameBox, 'Every category needs a name.');
+    const limit = limitBox.value.trim() ? parseMoney(limitBox.value) : { paise: null };
+    if (limit.error) return fail(limitBox, `Limit for ${name}: ${limit.error} Leave it blank for no limit.`);
+    rows.push({ before: li.before, nameBox, after: { name, limit: limit.paise, fixed: fixedBox.checked } });
+  }
+  let wrongBox = null;
+  const failed = change(d => {
+    const used = d.categories.filter(c => gone.has(c.id) && inUse(c.id, d));
+    if (used.length) {
+      for (const c of used) {
+        gone.delete(c.id);
+        $('cat-rows').insertBefore(categoryRow(c), $('cat-rows').children[d.categories.indexOf(c)] ?? null);
+      }
+      return `${listed(used.map(c => c.name), 'and')} ${used.length === 1 ? 'has' : 'have'} entries or an automatic bill, so it cannot be removed. It is back in the list.`;
+    }
+    d.categories = d.categories.filter(c => !gone.has(c.id));
+    for (const { before, after } of rows) {
+      const now = category(before.id, d);
+      if (now) applyChanges(now, before, after);
+      // Not there: it is new, or another tab removed it. Keep it only if this person typed something.
+      else if (['name', 'limit', 'fixed'].some(k => after[k] !== before[k])) d.categories.push({ id: before.id, ...after });
+    }
+    if (!d.categories.length) return 'Keep at least one category.';
+    const names = new Set();
+    for (const c of d.categories) {
+      if (names.has(sameName(c.name))) {
+        wrongBox = rows.find(x => x.before.id === c.id)?.nameBox;
+        return `There is already a category called ${c.name}.`;
+      }
+      names.add(sameName(c.name));
+    }
+  });
+  if (failed) return fail(wrongBox, failed);
+  catsDirty = false;
+  gone.clear();
+  render();
+  $('cats-said').textContent = 'Categories saved.';
+});
+
+/* ---------- payday and salary ---------- */
+$('settings').addEventListener('input', e => { settingsDirty = true; fieldError(e.target, ''); $('settings-said').textContent = ''; });
+$('settings').addEventListener('submit', e => {
+  e.preventDefault();
+  const first = store.kind !== 'ok';
+  const text = $('payday').value.trim(), payday = /^\d{1,2}$/.test(text) ? Number(text) : 0;
+  const salary = $('salary').value.trim() ? parseMoney($('salary').value) : { paise: null };
+  const badDay = fieldError($('payday'), payday >= 1 && payday <= 31 ? '' : 'Type a day from 1 to 31.');
+  const badSalary = fieldError($('salary'), salary.error);
+  if (badDay) return $('payday').focus();
+  if (badSalary) return $('salary').focus();
+  const failed = change(d => applyChanges(d.settings, settingsBefore, { payday, salary: salary.paise }), first);
+  if (failed) { $('settings-said').textContent = failed; return; }
+  settingsDirty = false;
+  viewed = null;
+  render();
+  if (first) $('amount').focus(); else $('settings-said').textContent = 'Payday and salary saved.';
+});
+
+/* ---------- files ---------- */
+function download(name, type, text) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  el('a', { href: url, download: name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  return name;
+}
+const stamp = () => { const n = new Date(); return `${ymd(n)}-${two(n.getHours())}${two(n.getMinutes())}${two(n.getSeconds())}`; };
+const downloadBackup = data => download(`spendline-backup-${stamp()}.json`, 'application/json', JSON.stringify(data, null, 1));
+const downloadRaw = raw => download(`spendline-unreadable-${stamp()}.txt`, 'text/plain', raw);
+const sayBeside = (button, text) => { button.closest('section').querySelector('.said').textContent = text; };
+const lookFor = name => `Check your Downloads folder for ${name}.`;
+
+// Downloads a copy of what is stored, then replaces it with data (null removes it). Returns true when done.
+async function replaceStored(data, button, yes) {
+  load(); // another tab may have saved while the question was open
+  const { kind, raw } = store;
+  // A page cannot see whether a download arrived, so the person checks before the only copy is replaced.
+  const copy = kind === 'ok' ? downloadBackup(db) : kind === 'bad' ? downloadRaw(raw) : null;
+  const sure = !copy || await ask(`Check that ${copy} is in your Downloads folder.\n\nIf it is not there, press Cancel. Your data will stay as it is.`, yes);
+  const changed = readStore().raw !== raw;
+  if (sure && !changed) {
+    if (data) return write(data);
+    try { localStorage.removeItem(KEY); } catch { problem(NOT_SAVED); return false; }
+    return true;
+  }
+  load();
+  render();
+  sayBeside(button, 'Nothing was replaced.' + (sure ? ' Your data changed after that copy was made. Try again.' : ''));
+  return false;
+}
+
+$('export-backup').onclick = e => {
+  load();
+  if (store.kind !== 'ok') return render();
+  const name = downloadBackup(db);
+  try { localStorage.setItem(BACKUP_KEY, today()); } catch { /* the file matters, the date line does not */ }
+  render();
+  sayBeside(e.target, lookFor(name));
+};
+
+$('export-csv').onclick = e => {
+  load();
+  if (store.kind !== 'ok') return render();
+  // A leading = + - @ would make a spreadsheet run the text as a formula.
+  const cell = t => { const s = /^(\s*[=+\-@]|[\t\r])/.test(t) ? "'" + t : t; return /[",\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s; };
+  const lines = [...db.entries].sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0)
+    .map(x => [x.date, startOf(payMonth(x.date)), cell(category(x.categoryId).name), cell(x.note), `${Math.floor(x.amount / 100)}.${two(x.amount % 100)}`].join(','));
+  const name = download(`spendline-${stamp()}.csv`, 'text/csv', '\ufeff' + ['Date,Month starting,Category,Note,Amount', ...lines].join('\r\n') + '\r\n');
+  render();
+  sayBeside(e.target, lookFor(name));
+};
+
+let restoreButton;
+for (const b of document.querySelectorAll('.restore')) b.onclick = () => { restoreButton = b; $('file').value = ''; $('file').click(); };
+$('file').onchange = async () => {
+  const file = $('file').files[0];
+  if (!file) return;
+  let data, fault;
+  try { data = JSON.parse((await file.text()).replace(/^\ufeff/, '')); fault = faultIn(data); } catch { fault = 'it is not a backup file, or it is damaged'; }
+  if (fault) return sayBeside(restoreButton, `Nothing was changed. ${file.name} cannot be used: ${fault}.`);
+
+  load();
+  const theirs = count(data.entries.length);
+  const question = store.kind === 'ok' ? `Replace your ${count(db.entries.length)} with ${theirs} from this file?\n\nA backup of what you have now is downloaded first.`
+    : store.kind === 'bad' ? `Replace the unreadable data with ${theirs} from this file?\n\nThe unreadable data is downloaded first.`
+    : `Restore ${theirs} from this file?`;
+  if (!await ask(question, store.kind === 'ok' || store.kind === 'bad' ? 'Replace' : 'Restore')) return;
+  if (!await replaceStored(data, restoreButton, 'Replace')) return;
+  startOver();
+  $('said').textContent = `Restored ${theirs}.`;
+};
+
+$('raw-download').onclick = e => sayBeside(e.target, lookFor(downloadRaw(store.raw)));
+// Without this, someone with no backup could never use the page again.
+$('start-empty').onclick = async () => {
+  if (!await ask('Start empty?\n\nThe unreadable data is downloaded first, then removed from this browser. This cannot be undone.', 'Start empty')) return;
+  load(); // another tab may have repaired it, and then nothing is removed
+  if (store.kind === 'bad' && !await replaceStored(null, $('start-empty'), 'Start empty')) return;
+  load();
+  render();
+  $(store.kind === 'ok' ? 'amount' : 'payday').focus();
+};
+
+function startOver() {
+  catsDirty = settingsDirty = false;
+  gone.clear();
+  viewed = null;
+  render();
+  endEdit(true);
+  addDueBills();
+}
+
+/* ---------- keeping up with the clock and other tabs ---------- */
+function refreshDay() {
+  if (shownDay === today()) return;
+  shownDay = today();
+  render();
+}
+function catchUp() { refreshDay(); addDueBills(); }
+addEventListener('focus', catchUp);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) catchUp(); });
+setInterval(() => { if (shownDay !== today()) catchUp(); }, 20000);
+addEventListener('storage', e => { if (e.key === null || e.key === KEY || e.key === BACKUP_KEY) { load(); render(); } });
+
+load();
+render();
+addDueBills();
+$(store.kind === 'ok' ? 'amount' : 'payday').focus();
+// Lets the web version open offline; a double-clicked file never does this.
+if (/^https?:$/.test(location.protocol) && navigator.serviceWorker) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
