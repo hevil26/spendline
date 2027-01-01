@@ -2,6 +2,11 @@
 
 Spendline is a small spending tracker in a single HTML file, made to show where your salary goes before it runs out.
 
+<p align="center">
+  <a href="https://github.com/hevil26/spendline/releases/latest/download/Spendline.html"><img src="docs/download.png" width="360" alt="Download"></a>&nbsp;&nbsp;
+  <a href="https://hevil26.github.io/spendline/"><img src="docs/web.png" width="360" alt="Use it in your browser"></a>
+</p>
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.png">
   <img src="docs/screenshot-light.png" alt="Spendline with four weeks of entries: a form for adding a spend, a note that the salary ran out on the 20th, and a chart showing that food delivery took more than rent">
@@ -15,12 +20,28 @@ Your salary is gone by the 20th, and you are not sure where it went. Add each sp
 
 ## Get started
 
+**In your browser:** open [hevil26.github.io/spendline](https://hevil26.github.io/spendline/) and start. After the first visit it also works without the internet.
+
+**Or download it:**
+
 1. Download `Spendline.html`. On GitHub, open the file, then use the "Download raw file" button.
 2. Double-click the downloaded file. It opens in your browser. It is tested in Edge and Chrome on Windows.
 3. Enter the day your salary arrives. You can also enter your salary.
 4. Type an amount, pick a category and press Enter.
 
 There is nothing to install.
+
+<details>
+<summary><b>Where your entries are kept</b></summary>
+
+<br>
+
+- Both versions keep your entries inside your browser on that PC and never send them anywhere.
+- The browser version goes online only to load Spendline itself.
+- The downloaded file and the browser version keep separate entries. Use Export backup in one, then Restore backup in the other, to move them.
+- Clearing browsing data erases your entries, so export a backup now and then.
+
+</details>
 
 ## Features
 

@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%}body{overflow:hidden;font:700 26px Bahnschrift,sans-serif}
+[data-v]{display:none;width:100vw;height:100vh;align-items:center;justify-content:center;gap:14px;border-radius:14px}svg{width:28px;height:28px;flex:none}
+.download{background:#0a5e73;color:#fff}.web{background:#dfeaed;border:3px solid #0a5e73;color:#10262e}
+</style>
+<div data-v="download" class="download"><svg viewBox="0 0 40 40" fill="none" stroke="#f4bd3a" stroke-width="6"><path d="M20 2v24M9 16l11 11 11-11M3 37h34"/></svg>Download</div>
+<div data-v="web" class="web"><svg viewBox="0 0 40 40" fill="none" stroke="#0a5e73" stroke-width="4"><rect x="2" y="4" width="36" height="32" rx="4"/><path d="M2 12h36"/><path stroke="#b3213a" d="M9 18.5h22"/><path d="M9 24.5h15M9 30.5h9"/></svg>Use it in your browser</div>
+<script>document.querySelector(`[data-v="${location.hash.slice(1)}"]`).style.display = "flex";</script>
